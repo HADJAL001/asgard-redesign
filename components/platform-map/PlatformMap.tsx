@@ -3,10 +3,11 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
-import { Infinity as InfinityIcon, Home, Plus, Search, Moon, Sun, Menu, X, ChevronRight, FolderKanban, GitBranch, Wand2, Bot, Bell, Mail, LayoutGrid, LogOut, UserRound, Settings, Terminal, type LucideIcon } from "lucide-react"
+import { Infinity as InfinityIcon, Home, Plus, Search, Moon, Sun, Menu, X, ChevronRight, FolderKanban, GitBranch, Wand2, Bot, Bell, Mail, LayoutGrid, LogOut, Settings, Terminal, type LucideIcon } from "lucide-react"
 import { useAuth } from "@/lib/auth-store"
 import { useOsgardStore } from "@/lib/store/osgard-store"
 import { useTranslation } from "@/lib/i18n/use-translation"
+import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n"
 import { NAV } from "@/components/navbar"
 import { ProjectCreateWizard } from "@/components/project-create-wizard"
 import { getPlatformSections } from "./hotspots"
@@ -16,7 +17,7 @@ type Destination = { href: string; label: string; Icon: LucideIcon; description?
 
 export function PlatformMap() {
   const { user, logout } = useAuth()
-  const { t } = useTranslation()
+  const { t, locale, setLocale } = useTranslation()
   const router = useRouter()
   const { projects, fetchProjects, loading, error } = useOsgardStore()
   const [dark, setDark] = useState(false)
@@ -25,8 +26,9 @@ export function PlatformMap() {
   const [wizardOpen, setWizardOpen] = useState(false)
 
   useEffect(() => {
-    try { setDark(localStorage.getItem("osgard-apple-theme") === "dark") } catch { /* local storage unavailable */ }
+    const frame = requestAnimationFrame(() => { try { setDark(localStorage.getItem("osgard-apple-theme") === "dark") } catch { /* local storage unavailable */ } })
     void fetchProjects({ skipAuthRedirect: true })
+    return () => cancelAnimationFrame(frame)
     // Match ProjectsView's one-shot fetch behavior.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -84,6 +86,7 @@ export function PlatformMap() {
         <div className="oa-side-footer">
           {navLink(find("/profile"))}
           {navLink(find("/settings"))}
+          <label className="oa-language">Язык<select value={locale} onChange={event => setLocale(event.target.value as Locale)}>{LOCALES.map(value => <option key={value} value={value}>{LOCALE_LABELS[value]}</option>)}</select></label>
           <button type="button" className="oa-nav-link" onClick={() => void logout()}><LogOut size={19} strokeWidth={1.7} />Выйти</button>
         </div>
       </aside>
