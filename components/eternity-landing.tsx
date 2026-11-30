@@ -35,10 +35,6 @@ import {
   IconInvest,
 } from "@/components/icons/premium"
 
-const GlobeScene = dynamic(() => import("@/components/landing/GlobeScene"), {
-  ssr: false,
-})
-
 const LivePulseBar = dynamic(
   () => import("@/components/live-pulse-bar").then((m) => m.LivePulseBar),
   { ssr: false },
@@ -55,7 +51,7 @@ export function EternityLanding() {
   const briefTriggerRef = useRef<HTMLButtonElement>(null)
   const briefDialogRef = useRef<HTMLFormElement>(null)
   const [scrolled, setScrolled] = useState(false)
-  const [globeReady, setGlobeReady] = useState(false)
+  const [showIdeaInput, setShowIdeaInput] = useState(false)
   const [pulseReady, setPulseReady] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -155,52 +151,6 @@ export function EternityLanding() {
       window.removeEventListener("load", startPulse)
       if (timer !== undefined) window.clearTimeout(timer)
     }
-  }, [])
-
-  useEffect(() => {
-    // Keep the project's visual signature, but reserve initial main-thread time
-    // for the page title and the project-creation field.
-    let timer: number | undefined
-    let idleCallback: number | undefined
-    const idleWindow = window as unknown as {
-      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number
-      cancelIdleCallback?: (handle: number) => void
-    }
-    const startGlobe = () => {
-      const showGlobe = () => setGlobeReady(true)
-      if (typeof idleWindow.requestIdleCallback === "function") {
-        // The globe is the visual signature, but the brief input is the first
-        // interaction. Give hydration and the first paint a clear window first.
-        idleCallback = idleWindow.requestIdleCallback(showGlobe, { timeout: 4_000 })
-      } else {
-        timer = window.setTimeout(showGlobe, 4_000)
-      }
-    }
-
-    if (document.readyState === "complete") startGlobe()
-    else window.addEventListener("load", startGlobe, { once: true })
-
-    return () => {
-      window.removeEventListener("load", startGlobe)
-      if (timer !== undefined) window.clearTimeout(timer)
-      if (idleCallback !== undefined) idleWindow.cancelIdleCallback?.(idleCallback)
-    }
-  }, [])
-
-  const [particles, setParticles] = useState<
-    { left: string; top: string; duration: string; delay: string }[]
-  >([])
-  useEffect(() => {
-    Promise.resolve().then(() => {
-      setParticles(
-        Array.from({ length: window.matchMedia("(max-width: 600px)").matches ? 18 : 40 }).map(() => ({
-          left: `${Math.random() * 100}vw`,
-          top: `${Math.random() * 100}vh`,
-          duration: `${Math.random() * 20 + 15}s`,
-          delay: `${Math.random() * 10}s`,
-        })),
-      )
-    })
   }, [])
 
   /** Короткая красная подсветка поля — переиспользуем для «пусто» и для ошибки генерации. */
@@ -348,28 +298,8 @@ export function EternityLanding() {
   ]
 
   return (
-    <div className="eternity-page">
-      <style>{CSS}</style>
-      {/* Глобус и частицы */}
-      <div id="globe-bg">
-        {globeReady ? <GlobeScene /> : null}
-        <div id="globe-vignette" aria-hidden="true" />
-      </div>
-      <div id="particles">
-        {particles.map((p, i) => (
-          <span
-            key={i}
-            className="particle"
-            style={{
-              left: p.left,
-              top: p.top,
-              animationDuration: p.duration,
-              animationDelay: p.delay,
-            }}
-          />
-        ))}
-      </div>
-
+    <div className="eternity-page osgard-apple-landing" id="main-content">
+      <style>{CSS + APPLE_CSS}</style>
       {/* Гостевой demo-flow: реальная генерация проекта + артефактов + reveal */}
       {/* Прозрачная шапка */}
       {briefIdea && (
@@ -398,8 +328,14 @@ export function EternityLanding() {
 
       <header className={`site-nav${scrolled ? " scrolled" : ""}`}>
         <Link href="/" className="site-nav-logo" aria-label={t("landing.navHomeAria")}>
-          OSG<InfinityIcon size={16} strokeWidth={2} className="site-nav-logo-glyph" aria-hidden="true" />RD
+          <InfinityIcon size={26} strokeWidth={2.2} className="site-nav-logo-glyph" aria-hidden="true" /> OSGARD
         </Link>
+        <nav className="apple-primary-nav" aria-label="OSGARD">
+          <a href="#apple-platform">{locale === "en" ? "Platform" : "Платформа"}</a>
+          <Link href="/projects">{locale === "en" ? "Projects" : "Проекты"}</Link>
+          <Link href="/cofounder">AI Cofounder</Link>
+          <Link href="/marketplace">{locale === "en" ? "Market" : "Маркет"}</Link>
+        </nav>
         <div className="site-nav-links">
           <a href={RUSTORE_APP_URL} className="site-nav-link site-nav-link-rustore" target="_blank" rel="noopener noreferrer">
             <Smartphone size={15} aria-hidden="true" />
@@ -413,20 +349,15 @@ export function EternityLanding() {
       {/* Основной контент */}
       <div className="container">
         <header className="hero-content">
-          <h1>
-            {t("landing.heroTitleLine1")}
-            <br />{t("landing.heroTitleLine2")}
-          </h1>
-          <p className="hero-subtitle">
-            <span className="tc-badge">
-              <InfinityIcon size={14} strokeWidth={1.4} aria-hidden="true" />
-              {heroValueBadge}
-            </span>
-            {" "}{heroValueSubtitle}
-          </p>
-
+          <p className="apple-kicker" aria-label={heroValueBadge}>OSGARD New World</p>
+          <h1>{locale === "en" ? "Create." : locale === "kz" ? "Жасаңыз." : "Создавай."}<br />{locale === "en" ? "Change the future." : locale === "kz" ? "Болашақты өзгертіңіз." : "Меняй будущее."}</h1>
+          <p className="hero-subtitle">{locale === "ru" ? <>От первой идеи до готового продукта.<br />Всё, что нужно создателю, в одной платформе.</> : heroValueSubtitle}</p>
+          <div className="apple-hero-actions">
+            <button type="button" className="apple-primary-button" aria-expanded={showIdeaInput} aria-controls="apple-project-idea" onClick={() => { setShowIdeaInput(true); requestAnimationFrame(() => inputRef.current?.focus()) }}>{locale === "en" ? "Create a project" : "Создать проект"}</button>
+            <Link href="/login" className="apple-secondary-button">{locale === "en" ? "Open platform" : "Открыть платформу"} <ArrowRight size={18} aria-hidden="true" /></Link>
+          </div>
           {/* Миниатюрное окно ввода (всегда видимо) */}
-          <form className="artifact-form" onSubmit={handleIdeaSubmit} aria-busy={submitting}>
+          <form id="apple-project-idea" className="artifact-form" hidden={!showIdeaInput} onSubmit={handleIdeaSubmit} aria-busy={submitting}>
             <input
               ref={inputRef}
               type="text"
@@ -487,9 +418,10 @@ export function EternityLanding() {
             {pulseReady ? <LivePulseBar variant="landing" /> : null}
           </div>
 
+          <div className="apple-hero-footer"><span>OSGARD New World</span><span>CREATE / BUILD / LAUNCH</span></div>
         </header>
 
-        <section className="how-section">
+        <section className="how-section" id="apple-platform">
           <Reveal><h2>От идеи до рабочего проекта</h2></Reveal>
           <div className="how-container">
             <Reveal delay={0} className="how-item">
@@ -1309,4 +1241,45 @@ const CSS = `
   .eternity-page .community-inner { padding: 36px 24px; }
 }
 
+`
+
+
+// Scoped to the public home page. Existing generation, brief, registration and referral handlers stay intact.
+const APPLE_CSS = `
+.osgard-apple-landing.eternity-page{--apple-blue:#0071e3;background:#f5f5f7;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"Inter Variable","Segoe UI",Arial,sans-serif;font-style:normal;isolation:isolate}
+.osgard-apple-landing .site-nav,.osgard-apple-landing .site-nav.scrolled{height:60px;padding:0 clamp(20px,5.5vw,88px);background:#0b0e13;color:#fff;border:0;gap:24px;backdrop-filter:none}
+.osgard-apple-landing .site-nav-logo{font-family:inherit;font-size:23px;font-weight:720;letter-spacing:-.05em;gap:10px;color:#fff;white-space:nowrap}
+.osgard-apple-landing .site-nav-logo-glyph{color:inherit;margin:0}
+.osgard-apple-landing .site-nav-link{font-family:inherit;font-weight:500;font-size:14px;line-height:1.4;color:#e0e1e4}
+.osgard-apple-landing .site-nav-link-primary{background:#fff!important;color:#1d1d1f!important;padding:11px 20px;box-shadow:none;border:0;font-weight:650}
+.osgard-apple-landing .site-nav-links{gap:18px}
+.osgard-apple-landing .apple-primary-nav{display:flex;align-items:center;gap:30px;font-size:14px;color:#ccc}
+.osgard-apple-landing .apple-primary-nav a:hover,.osgard-apple-landing .apple-primary-nav a:focus-visible{color:#fff}
+.osgard-apple-landing .site-nav-link-rustore{border-color:#ffffff30;color:#e3e3e7}
+.osgard-apple-landing .container{position:relative;width:100%;max-width:none;padding:60px 0 0;margin:0;display:block}
+.osgard-apple-landing .hero-content{box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;max-width:none;width:100%;min-height:calc(100svh - 60px);padding:clamp(54px,7vh,100px) 24px 95px;margin:0;text-align:center;color:#fff;background:#081322 url('/osgard-apple/rocket.jpg') center 53%/cover no-repeat;isolation:isolate;overflow:hidden}
+.osgard-apple-landing .hero-content::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,7,17,.88),rgba(4,17,33,.44) 50%,rgba(5,10,19,.58));pointer-events:none}
+.osgard-apple-landing .apple-kicker{font-size:17px;font-weight:600;letter-spacing:0;color:#d7e3f2;margin:0 0 12px}
+.osgard-apple-landing .hero-content h1{font-family:inherit;font-weight:730;font-size:clamp(45px,5.7vw,86px);font-style:normal;letter-spacing:-.065em;line-height:1.04;max-width:1100px;margin:0;color:#f5f5f7;background:none;-webkit-text-fill-color:currentColor;text-shadow:none;animation:none}
+.osgard-apple-landing .hero-subtitle{font:500 clamp(18px,2vw,27px)/1.4 -apple-system,BlinkMacSystemFont,"Inter Variable","Segoe UI",Arial,sans-serif;letter-spacing:-.035em;color:#e4e9f2;max-width:850px;margin:24px auto 0;text-align:center}
+.osgard-apple-landing .apple-hero-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;margin:28px 0 0}
+.osgard-apple-landing .apple-primary-button,.osgard-apple-landing .apple-secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 23px;border:1px solid transparent;border-radius:999px;font:650 16px/1.35 -apple-system,BlinkMacSystemFont,"Inter Variable","Segoe UI",Arial,sans-serif;text-decoration:none;cursor:pointer}
+.osgard-apple-landing .apple-primary-button{background:#0071e3;color:#fff}.osgard-apple-landing .apple-primary-button:hover{background:#0064ca}
+.osgard-apple-landing .apple-secondary-button{background:#06102030;border-color:#fff9;color:#fff}.osgard-apple-landing .apple-secondary-button:hover{background:#ffffff18}
+.osgard-apple-landing .artifact-form[hidden]{display:none!important}.osgard-apple-landing .artifact-form{display:flex;width:min(760px,100%);max-width:760px;margin:20px auto 0;gap:10px;text-align:left;align-items:stretch}
+.osgard-apple-landing .artifact-form input{flex:1;min-width:0;width:100%;font-size:17px;min-height:52px;color:#fff;background:#071321d9;border:1px solid #ffffff70;border-radius:14px;padding:13px 18px;box-shadow:none}
+.osgard-apple-landing .artifact-form input::placeholder{color:#b6c3d6}.osgard-apple-landing .artifact-form button{min-height:52px;font:650 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:0;border-radius:14px;color:#fff;background:#0071e3;box-shadow:none;padding:12px 20px;white-space:nowrap}
+.osgard-apple-landing .hero-clarify{max-width:760px;background:#071321e8;color:#fff;font-size:16px;border:1px solid #ffffff55;border-radius:14px;padding:14px;margin:12px 0}.osgard-apple-landing .hero-pulse{width:min(760px,100%);margin:14px auto 0;opacity:.9}.osgard-apple-landing .hero-pulse:empty{display:none}
+.osgard-apple-landing .apple-hero-footer{position:absolute;bottom:25px;left:4%;right:4%;display:flex;justify-content:space-between;font-size:12px;color:#d5dbe6;letter-spacing:.04em}
+.osgard-apple-landing .container>section{position:relative;margin:0 auto;padding:86px clamp(22px,6vw,100px);width:100%;max-width:none;color:#1d1d1f;background:#f5f5f7;scroll-margin-top:60px}
+.osgard-apple-landing .container>section:nth-of-type(even){background:#fff}.osgard-apple-landing .container>section h2{color:#1d1d1f;font-family:inherit;font-weight:720;font-size:clamp(32px,3.8vw,56px);line-height:1.08;letter-spacing:-.045em;background:none;-webkit-text-fill-color:currentColor;text-shadow:none;margin:0 auto 32px}
+.osgard-apple-landing .how-container,.osgard-apple-landing .examples-container,.osgard-apple-landing .values-container{width:min(1250px,100%);max-width:1250px;margin:0 auto;gap:20px}
+.osgard-apple-landing .how-item,.osgard-apple-landing .value-item,.osgard-apple-landing .example-card{background:#fff;color:#1d1d1f;border:1px solid #e5e5ea;box-shadow:none;border-radius:22px;padding:30px;min-width:0;text-shadow:none}
+.osgard-apple-landing .how-step{color:#0071e3;background:none;border:0;font-family:inherit;font-size:24px;box-shadow:none}.osgard-apple-landing .how-icon-badge{background:#edf4ff;color:#0066cc;border:0;box-shadow:none}.osgard-apple-landing .how-title,.osgard-apple-landing .value-title{color:#1d1d1f;font-size:21px;font-weight:650}.osgard-apple-landing .how-desc,.osgard-apple-landing .value-desc,.osgard-apple-landing .examples-subtitle{color:#515154;font-size:17px;line-height:1.55}.osgard-apple-landing .example-card{overflow:hidden;padding:0;background:#fff}.osgard-apple-landing .example-card img{width:100%;object-fit:cover}.osgard-apple-landing .example-card-link{color:#1d1d1f}
+.osgard-apple-landing .community-section{color:#fff!important;background:linear-gradient(90deg,#061222e8,#06122270),url('/osgard-apple/hubble.jpg') center/cover no-repeat!important;min-height:350px}.osgard-apple-landing .community-section h2{color:#fff!important}.osgard-apple-landing .community-desc{color:#e5eaf2;font-size:19px}.osgard-apple-landing .final-cta-btn{background:#fff!important;color:#1d1d1f!important;border:0!important;box-shadow:none!important;border-radius:999px;font-size:16px;padding:14px 24px}
+.osgard-apple-landing .project-brief-card{background:#fff;color:#1d1d1f;border:1px solid #e5e5ea;box-shadow:0 20px 70px #0005;font-family:inherit;border-radius:24px}.osgard-apple-landing .project-brief-card h2{font-family:inherit;font-size:30px;color:#1d1d1f}.osgard-apple-landing .project-brief-card p,.osgard-apple-landing .project-brief-card label{color:#333;font-size:16px}.osgard-apple-landing .project-brief-kicker,.osgard-apple-landing .project-brief-progress{color:#0066cc}.osgard-apple-landing .project-brief-card input,.osgard-apple-landing .project-brief-card textarea{background:#f5f5f7;border:1px solid #c9c9cf;color:#1d1d1f;font-size:16px}.osgard-apple-landing .project-brief-actions button[type=submit]{background:#0071e3;color:#fff;border:0;box-shadow:none}.osgard-apple-landing .project-brief-actions button[type=button]{color:#1d1d1f;background:#f5f5f7;border-color:#ddd}
+.osgard-apple-landing button:focus-visible,.osgard-apple-landing a:focus-visible,.osgard-apple-landing input:focus-visible{outline:3px solid #72b4ff;outline-offset:3px}
+@media(max-width:1100px){.osgard-apple-landing .apple-primary-nav{gap:16px}.osgard-apple-landing .site-nav{padding-inline:24px}.osgard-apple-landing .site-nav-link-rustore{display:none}}
+@media(max-width:800px){.osgard-apple-landing .apple-primary-nav{display:none}.osgard-apple-landing .site-nav{padding-inline:18px;gap:8px}.osgard-apple-landing .site-nav-links{gap:12px}.osgard-apple-landing .site-nav-logo{font-size:21px}.osgard-apple-landing .site-nav-link-primary{padding:9px 13px}.osgard-apple-landing .hero-content{min-height:calc(100svh - 60px);padding:54px 20px 85px;background-position:50% 53%}.osgard-apple-landing .hero-content h1{font-size:clamp(40px,8.5vw,64px)}.osgard-apple-landing .hero-subtitle{font-size:19px}.osgard-apple-landing .apple-hero-actions{gap:10px}.osgard-apple-landing .artifact-form{flex-direction:column}.osgard-apple-landing .apple-hero-footer{font-size:10px;gap:12px}.osgard-apple-landing .container>section{padding:60px 20px}.osgard-apple-landing .how-item,.osgard-apple-landing .value-item{padding:24px}}
+@media(prefers-reduced-motion:reduce){.osgard-apple-landing *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `
