@@ -2767,3 +2767,5 @@ timestamp,endpoint,http_code,response_time_s,ok
 2026-11-29T22:55:18Z,tc-market-state,200,0.644282,1
 2026-11-30T03:53:34Z,health,200,0.514109,1
 2026-11-30T03:53:34Z,tc-market-state,200,0.492758,1
+2026-11-30T14:47:54Z,health,200,0.554755,1
+2026-11-30T14:47:54Z,tc-market-state,200,0.516444,1
