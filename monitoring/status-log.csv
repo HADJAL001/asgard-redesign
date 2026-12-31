@@ -2953,3 +2953,5 @@ timestamp,endpoint,http_code,response_time_s,ok
 2026-12-30T14:52:19Z,tc-market-state,000,15.003007,0
 2026-12-30T21:01:40Z,health,000,15.002241,0
 2026-12-30T21:01:40Z,tc-market-state,000,15.002454,0
+2026-12-31T01:36:32Z,health,000,15.002920,0
+2026-12-31T01:36:32Z,tc-market-state,000,15.002227,0
